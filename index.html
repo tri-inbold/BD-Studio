@@ -1220,8 +1220,8 @@ function applyFixed(c){
  const on=P.responsive!==0;
  let html=c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">')
                  .replace(/<meta name="ad.size"[^>]*>/i,()=>adSizeMeta());
- const d=adSizeDims(),W=d[0],H=d[1];
- /* Google Ad Manager requires fixed dimensions (fluid is not supported). */
+ const W=(P&&P.W)||360,H=(P&&P.H)||640;
+ /* Fixed dimensions for the ad slot — keep the same canvas as the editor so % / vw layout is identical. */
  const css=(on?c.css:fixedCSS(c.css,W))+'\nhtml,body{width:'+W+'px;height:'+H+'px;margin:0;overflow:hidden}\n#banner{position:relative;width:'+W+'px;height:'+H+'px;overflow:hidden}';
  return{html,css}
 }
@@ -1330,7 +1330,7 @@ $('#bZip').onclick=async()=>{const b=await buildZip(0);b&&dl(P.name+'.zip',b)};
 /* ---------- preview design in a new tab (Ctrl+P) ---------- */
 function standaloneHTML(){const c=code(),f=applyFixed(c),st='<style>\n'+inlineAssets(f.css)+'\n</style>';let h=c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">')
  .replace(/<meta name="ad.size"[^>]*>/i,()=>adSizeMeta());
- {const d=adSizeDims();h+='\n<style id="bs-fixed">html,body{width:'+d[0]+'px;height:'+d[1]+'px;margin:0;overflow:hidden}#banner{position:relative;width:'+d[0]+'px;height:'+d[1]+'px;overflow:hidden}</style>'}
+ {const W=(P&&P.W)||360,H=(P&&P.H)||640;h+='\n<style id="bs-fixed">html,body{width:'+W+'px;height:'+H+'px;margin:0;overflow:hidden}#banner{position:relative;width:'+W+'px;height:'+H+'px;overflow:hidden}</style>'}
  h=h.replace(/<link[^>]*href=["']style\.css["'][^>]*>/i,()=>st);if(!/<style/i.test(h))h=h.replace(/<\/head>/i,()=>st+'</head>');
  h=inlineAssets(h);return h}
 let prevURL=null;
