@@ -973,7 +973,9 @@ const inlineAssets=s=>{
   return s;
 };
 function toPrev(c){if(!P.responsive){c={html:c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">').replace(/<meta name="ad.size"[^>]*>/i,()=>adSizeMeta()),css:fixedCSS(c.css)+'\n#banner{position:relative;width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;overflow:hidden}'}}
-let h=c.html.replace(/<script[^>]*exitapi\.js[^>]*><\/script>\s*/i,'').replace(/ loading="lazy"/g,'').replace(/<link[^>]*href=["']style\.css["'][^>]*>/i,()=>'<style id="bs-css">\n'+c.css+'\n</style>');h=inlineAssets(h);const hc=hiddenCSS();if(hc)h=h.replace(/<\/head>/i,hc+'</head>');return h.replace(/<head[^>]*>/i,m=>m+'<script>window.BS_EDIT=1<\/script>')}
+let h=c.html.replace(/<script[^>]*exitapi\.js[^>]*><\/script>\s*/i,'').replace(/ loading="lazy"/g,'').replace(/<link[^>]*href=["']style\.css["'][^>]*>/i,()=>'<style id="bs-css">\n'+c.css+'\n</style>');h=inlineAssets(h);const hc=hiddenCSS();if(hc)h=h.replace(/<\/head>/i,hc+'</head>');h=h.replace(/<head[^>]*>/i,m=>m+'<script>window.BS_EDIT=1<\/script>');
+ /* keep CSS animations frozen in the editor; seek() sets the playhead explicitly */
+ return h.replace(/<\/head>/i,'<style id="bs-pausecss">*{animation-play-state:paused!important}</style></head>')}
 const hiddenCSS=()=>{const hid=P.els.filter(e=>e.hidden).map(e=>'.e_'+e.id).join(',');return hid?'<style id="bs-ui-hide">'+hid+'{display:none!important}</style>':''};
 let lastBody=null;
 function clearInline(d){try{d.querySelectorAll('.el,.mk').forEach(n=>{['left','top','width','height','translate','clip-path'].forEach(p=>n.style.removeProperty(p));if(!n.hasAttribute('data-align'))n.style.removeProperty('--y')})}catch(_){}}
@@ -988,7 +990,7 @@ function refresh(){clearTimeout(rtm);rtm=setTimeout(()=>{
   else if(old)old.remove();
   seek();save();renderCss();return}
  lastBody=sig;fr.srcdoc=toPrev(c);save();renderCss();updBannerSize()},120)}
-fr.onload=()=>{const d=fr.contentDocument;d.fonts.ready.then(()=>setTimeout(()=>{seek();buildOV();if(pendingEdit){const id=pendingEdit;pendingEdit=null;startEdit(id)}},60))};
+fr.onload=()=>{seek();const d=fr.contentDocument;d.fonts.ready.then(()=>setTimeout(()=>{seek();buildOV();if(pendingEdit){const id=pendingEdit;pendingEdit=null;startEdit(id)}},60))};
 function seek(){try{fr.contentDocument.getAnimations().forEach(a=>{a.pause();a.currentTime=t*1000})}catch(_){}syncOV();phpos();dimPins();updKf()}
 function fit(){if(!P||!$('#stage'))return;if(zoomV=='resp'&&P.responsive===0)zoomV='fit';
  if(zoomV=='resp'){const s0=$('#stage'),w=Math.max(120,s0.clientWidth-48),h=Math.max(120,s0.clientHeight-48);zoom=1;$('#frame').classList.add('respv');$('#frame').style.cssText='width:'+w+'px;height:'+h+'px';$('#scale').style.cssText='width:'+w+'px;height:'+h+'px;transform:none';updZ();return}
@@ -1213,12 +1215,14 @@ const isVidId=id=>{const a=P.assets[id];return isVidA(a)||/\.(mp4|webm|mov)$/i.t
 function modelStr(){const m={...P,comments:undefined,gone:undefined,assets:Object.fromEntries(Object.entries(P.assets).map(([k,a])=>[k,a.name]))};return JSON.stringify(m).replace(/--/g,'-\\u002d')}
 function comJSON(){return JSON.stringify({banner:{name:P.name,width:P.W,height:P.H,duration:P.total},comments:P.comments.map(c=>({id:c.id,time:c.t,x:c.x,y:c.y,text:c.text,size:c.size,created:c.created}))},null,2)}
 /* when Responsive is off, convert width-based vw units into fixed px for export */
-function fixedCSS(css){return String(css||'').replace(/(-?[\d.]+)vw/g,(m,v)=>R(parseFloat(v)*((P&&P.W)||360)/100)+'px')}
+function fixedCSS(css,w){const W=w||((P&&P.W)||360);return String(css||'').replace(/(-?[\d.]+)vw/g,(m,v)=>R(parseFloat(v)*W/100)+'px')}
 function applyFixed(c){
  const on=P.responsive!==0;
  let html=c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">')
                  .replace(/<meta name="ad.size"[^>]*>/i,()=>adSizeMeta());
- const css=on?c.css:fixedCSS(c.css)+'\nhtml,body{width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;margin:0;overflow:hidden}\n#banner{position:relative;width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;overflow:hidden}';
+ const d=adSizeDims(),W=d[0],H=d[1];
+ /* Google Ad Manager requires fixed dimensions (fluid is not supported). */
+ const css=(on?c.css:fixedCSS(c.css,W))+'\nhtml,body{width:'+W+'px;height:'+H+'px;margin:0;overflow:hidden}\n#banner{position:relative;width:'+W+'px;height:'+H+'px;overflow:hidden}';
  return{html,css}
 }
 function humanSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':R(n)+' B'}
@@ -1326,7 +1330,7 @@ $('#bZip').onclick=async()=>{const b=await buildZip(0);b&&dl(P.name+'.zip',b)};
 /* ---------- preview design in a new tab (Ctrl+P) ---------- */
 function standaloneHTML(){const c=code(),f=applyFixed(c),st='<style>\n'+inlineAssets(f.css)+'\n</style>';let h=c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">')
  .replace(/<meta name="ad.size"[^>]*>/i,()=>adSizeMeta());
- if(!P.responsive)h+='\n<style id="bs-fixed">#banner{position:relative;width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;overflow:hidden}</style>';
+ {const d=adSizeDims();h+='\n<style id="bs-fixed">html,body{width:'+d[0]+'px;height:'+d[1]+'px;margin:0;overflow:hidden}#banner{position:relative;width:'+d[0]+'px;height:'+d[1]+'px;overflow:hidden}</style>'}
  h=h.replace(/<link[^>]*href=["']style\.css["'][^>]*>/i,()=>st);if(!/<style/i.test(h))h=h.replace(/<\/head>/i,()=>st+'</head>');
  h=inlineAssets(h);return h}
 let prevURL=null;
@@ -2330,7 +2334,8 @@ function patchJs(js){js=String(js||'');
  if(!/faded\s*:\s*\(/.test(js))js=js.replace(/(dissolve\s*:\s*\(\)\s*=>\s*\[[^\]]*\],)/,m=>m+'\n\tfaded: () => ["0px", "0px"],');
  if(!/===\s*"faded"/.test(js))js=js.replace(/direction === "dissolve"/g,'(direction === "dissolve" || direction === "faded")').replace(/dirOut === "dissolve"/g,'(dirOut === "dissolve" || dirOut === "faded")');
  return js}
-function loadP(){let raw=null;try{raw=localStorage.getItem('bs3');const p=JSON.parse(raw);if(p&&p.els&&p.assets)return migrate(p)}catch(e){bootErr=String(e&&e.message||e);try{if(raw)localStorage.setItem('bs3-backup',raw)}catch(_){}console.error('Could not restore the last session',e)}bootFresh=true;return danske()}
+/* first run starts a clean blank file; never restore stale autosaved data */
+function loadP(){try{localStorage.removeItem('bs3')}catch(_){}bootFresh=false;bootErr='';return blank()}
 function renderAll(r){renderPins();renderProps();renderTL();fit();if(r)refresh()}
 function init(){$('#lpi').value=P.loop||'0';updLoopTot();renderAll(true)}
 addEventListener('resize',()=>{fit();renderTL()});
