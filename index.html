@@ -953,9 +953,12 @@ function genCSS(){sync();let base=(P.cb||'').replace(/@font-face\s*\{[^}]*font-f
  if(!/(^|[},])\s*(?:html|body)\s*(?:,[^{}]*)?\{[^}]*font-family/.test(base))base='body{font-family:"'+String(P.font||'').replace(/"/g,'')+'",arial,sans-serif}\n'+base;
  return fmtCSS(base).trimEnd()+'\n\n/* elements */\n'+fmtCSS(P.els.map((e,i)=>elCSS(e,i)+kfCSS(e)+visCSS(e)+mkCSS(e,i)).join('\n'))+(P.xc?'\n/* extra */\n'+fmtCSS(P.xc):'')}
 const GEXIT='https://tpc.googlesyndication.com/pagead/gadgets/html5/api/exitapi.js';
-function adMetaHTML(){if(P.pub!=='google')return'<meta name="ad.size" content="width='+P.W+', height='+P.H+'" />';
- if((P.W==320&&P.H==480)||(P.W==480&&P.H==320))return'<meta name="ad.size" content="width='+P.W+',height='+P.H+'" />';
- return'<meta name="ad.orientation" content="portrait,landscape" />'}
+/* The HTML5 ad validator only accepts 320x480 / 480x320 in ad.size. */
+const adSizeDims=()=>((P&&P.H>=P.W)?[320,480]:[480,320]);
+const adSizeMeta=()=>{const d=adSizeDims();return'<meta name="ad.size" content="width='+d[0]+',height='+d[1]+'" />'};
+function adMetaHTML(){return adSizeMeta()}
+ 
+ 
 function genHTML(){const ind=(t,n)=>t.split('\n').map(l=>l?' '.repeat(n)+l:l).join('\n');return'<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  '+adMetaHTML()+'\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n'+(P.pub==='google'?'  <script src="'+GEXIT+'"><\/script>\n':'')+'  <link rel="stylesheet" href="style.css" />\n  <title>'+esc(P.name)+'</title>\n</head>\n<body id="banner">\n'+ind(P.els.map(elHTML).join('\n'),2)+'\n\n  <script>\n'+ind(P.js,4)+'\n  <\/script>\n</body>\n</html>'}
 const dedent=t=>{const ls=t.replace(/\s+$/,'').split('\n'),m=Math.min(...ls.filter(l=>l.trim()).map(l=>l.match(/^ */)[0].length));return ls.map(l=>l.slice(m)).join('\n')};
 const fmtJS=t=>t.replace(/\t/g,'  ').replace(/[ ]+$/gm,'').replace(/\n{3,}/g,'\n\n').trim();
@@ -969,7 +972,7 @@ const inlineAssets=s=>{
   }
   return s;
 };
-function toPrev(c){if(!P.responsive){c={html:c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">').replace(/<meta name="ad.size"[^>]*>/i,()=>'<meta name="ad.size" content="width='+((P&&P.W)||360)+',height='+((P&&P.H)||640)+'">'),css:fixedCSS(c.css)+'\n#banner{position:relative;width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;overflow:hidden}'}}
+function toPrev(c){if(!P.responsive){c={html:c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">').replace(/<meta name="ad.size"[^>]*>/i,()=>adSizeMeta()),css:fixedCSS(c.css)+'\n#banner{position:relative;width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;overflow:hidden}'}}
 let h=c.html.replace(/<script[^>]*exitapi\.js[^>]*><\/script>\s*/i,'').replace(/ loading="lazy"/g,'').replace(/<link[^>]*href=["']style\.css["'][^>]*>/i,()=>'<style id="bs-css">\n'+c.css+'\n</style>');h=inlineAssets(h);const hc=hiddenCSS();if(hc)h=h.replace(/<\/head>/i,hc+'</head>');return h.replace(/<head[^>]*>/i,m=>m+'<script>window.BS_EDIT=1<\/script>')}
 const hiddenCSS=()=>{const hid=P.els.filter(e=>e.hidden).map(e=>'.e_'+e.id).join(',');return hid?'<style id="bs-ui-hide">'+hid+'{display:none!important}</style>':''};
 let lastBody=null;
@@ -1204,7 +1207,7 @@ $('#pop').addEventListener('click',ev=>{const a=ev.target.dataset.c;if(!a)return
 $('#pins').addEventListener('click',ev=>{const p=ev.target.closest('.pin');if(p)openPop(p.dataset.id)});
 
 /* ---------- save / open (.dbhtml = zip) ---------- */
-const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',woff2:'font/woff2',woff:'font/woff',ttf:'font/ttf'};
+const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',svg:'image/svg+xml',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',woff2:'font/woff2',woff:'font/woff',ttf:'font/ttf',otf:'font/otf'};
 const isVidA=a=>!!a&&(/^video\//.test(String(a.data||a).split(';')[0])||/\.(mp4|webm|mov)$/i.test(String(a.name||'')));
 const isVidId=id=>{const a=P.assets[id];return isVidA(a)||/\.(mp4|webm|mov)$/i.test(String(id||''))};
 function modelStr(){const m={...P,comments:undefined,gone:undefined,assets:Object.fromEntries(Object.entries(P.assets).map(([k,a])=>[k,a.name]))};return JSON.stringify(m).replace(/--/g,'-\\u002d')}
@@ -1214,7 +1217,7 @@ function fixedCSS(css){return String(css||'').replace(/(-?[\d.]+)vw/g,(m,v)=>R(p
 function applyFixed(c){
  const on=P.responsive!==0;
  let html=c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">')
-                 .replace(/<meta name="ad.size"[^>]*>/i,()=>'<meta name="ad.size" content="width='+((P&&P.W)||360)+',height='+((P&&P.H)||640)+'">');
+                 .replace(/<meta name="ad.size"[^>]*>/i,()=>adSizeMeta());
  const css=on?c.css:fixedCSS(c.css)+'\nhtml,body{width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;margin:0;overflow:hidden}\n#banner{position:relative;width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;overflow:hidden}';
  return{html,css}
 }
@@ -1229,7 +1232,7 @@ function updBannerSize(now){const el=$('#pSize');if(!el||!el.offsetParent)return
  el.textContent=humanSize(sum)+' …';renderSizeList(files,sum,null);clearTimeout(szTm);
  szTm=setTimeout(async()=>{const my=++szSeq;try{const parts=await exportParts({}),fl=partsToFiles(parts),sum2=fl.reduce((a,f)=>a+f.bytes,0),b=await buildZip(0,{parts});if(my!=szSeq||!b)return;const e2=$('#pSize');if(!e2)return;e2.textContent=humanSize(b.size);e2.title='Real .zip size';const kb=b.size/1024;e2.style.color=kb<150?'#1a9d4a':kb<=1000?'#e08a00':'#d93025';e2.style.fontWeight='600';renderSizeList(fl,sum2,b.size)}catch(_){}},now?0:700)}
 
-/* ---------- Text to Vector/Image: text lines become PNG images, fonts are not shipped ---------- */
+/* ---------- Text to Vector/Image: text lines become SVG outlines or PNG images, fonts are not shipped ---------- */
 const FONT_EXT=/\.(woff2?|ttf|otf)$/i;
 const dropFonts=kept=>{const o={};Object.keys(kept).forEach(k=>{const a=kept[k];if(a&&!FONT_EXT.test(fn(a)))o[k]=a});return o};
 const t2iCache=new Map();
@@ -1245,6 +1248,24 @@ function fontAssetFor(famCss,w,it){const fam=String(famCss).split(',')[0].replac
  if(pf&&pf.faces.length){let best=null,bd=1e9;pf.faces.forEach(x=>{const xw=String(x.w).includes(' ')?w:+x.w,d=Math.abs(xw-w)+(!!x.i!=it?500:0);if(d<bd){bd=d;best=x}});return(best&&P.assets[best.a])||null}
  if(fam==P.font||/^danske/i.test(fam)){const id=w<=350?'f300':w<=450?'font':w<=600?'f500':'f700';return P.assets[id]||P.assets.font||null}
  return null}
+/* SVG outlines need TTF/OTF/WOFF (opentype.js cannot read WOFF2). Danske ships in src/ as
+   db/dbi/dl/dli/dm/dmi/dr/di + .otf/.woff/.woff2; use the .otf files for vector export. */
+const OUTLINE_NAME={'300':'dl','300i':'dli','400':'dr','400i':'di','500':'dm','500i':'dmi','700':'db','700i':'dbi'},OUTLINE={};let outlineBundleTried=false;
+const OUTLINE_CDN='https://raw.githubusercontent.com/tri-inbold/BD-Studio/main/src/';
+async function outlineFontData(name){
+ if(OUTLINE[name])return OUTLINE[name];
+ let d=null;
+ if(location.protocol!=='file:'){try{const r=await fetch('src/'+name);if(r.ok){const b=await r.blob();d=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}}catch(_){}}
+ if(!d){try{const r=await fetch(OUTLINE_CDN+name);if(r.ok){const b=await r.blob();d=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}}catch(_){}}
+ if(!d&&!outlineBundleTried){outlineBundleTried=true;try{const B=await loadFontBundle();if(B&&B[name])d=B[name]}catch(_){}}
+ if(!d){const k=Object.keys(P.assets||{}).find(k=>P.assets[k]&&fn(P.assets[k])==name);if(k)d=P.assets[k].data}
+ if(d){const ext=(name.split('.').pop()||'').toLowerCase();OUTLINE[name]=d.replace(/^data:[^;,]*/,'data:'+(MIME[ext]||'font/'+ext))}
+ return OUTLINE[name]||null}
+async function outlineFontAsset(famCss,w,it){
+ const fam=String(famCss).split(',')[0].replace(/["']/g,'').trim(),base=fontAssetFor(famCss,w,it);
+ if(fam&&fam!==P.font&&!/^danske/i.test(fam))return base;
+ const name=(OUTLINE_NAME[String(parseInt(w))+(it?'i':'')]||'dr')+'.otf',d=await outlineFontData(name);
+ return d?{name,data:d}:base}
 function collectLine(doc,line){const win=doc.defaultView,lr=line.getBoundingClientRect(),fs=parseFloat(win.getComputedStyle(line).fontSize)||16,runs=[];let minL=1e9,maxR=-1e9;
  const tw=doc.createTreeWalker(line,NodeFilter.SHOW_TEXT);let tn;
  while((tn=tw.nextNode())){const raw=tn.nodeValue;if(!/\S/.test(raw))continue;const cs=win.getComputedStyle(tn.parentElement),re=/\S+/g;let m;
@@ -1267,7 +1288,7 @@ async function svgLine(doc,line,name){const L=collectLine(doc,line);if(!L)return
  let data=t2iCache.get(key);
  if(!data){await Promise.all([...new Set(runs.map(r=>r.f))].map(f=>document.fonts.load(f,'Aa').catch(()=>{})));
   const cx=document.createElement('canvas').getContext('2d'),paths=[];
-  for(const r of runs){const font=await otFont(fontAssetFor(r.fam,r.fw,r.fit));if(!font)return null;cx.font=r.f;const asc=cx.measureText(r.t).fontBoundingBoxAscent||r.fsz*.9,ls=parseFloat(r.ls)||0;
+  for(const r of runs){const font=await otFont(await outlineFontAsset(r.fam,r.fw,r.fit));if(!font)return null;cx.font=r.f;const asc=cx.measureText(r.t).fontBoundingBoxAscent||r.fsz*.9,ls=parseFloat(r.ls)||0;
    const p=font.getPath(r.t,R(r.x-minL+px),R(r.y+py+asc),r.fsz,{kerning:true,letterSpacing:ls/r.fsz});paths.push('<path fill="'+r.c+'" d="'+p.toPathData(2)+'"/>')}
   const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+R(w)+'" height="'+R(h)+'" viewBox="0 0 '+R(w)+' '+R(h)+'">'+paths.join('')+'</svg>';
   data='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg)));t2iCache.set(key,data)}
@@ -1304,7 +1325,7 @@ async function buildZip(work,opt){opt=opt||{};if(!window.JSZip){toast('Could not
 $('#bZip').onclick=async()=>{const b=await buildZip(0);b&&dl(P.name+'.zip',b)};
 /* ---------- preview design in a new tab (Ctrl+P) ---------- */
 function standaloneHTML(){const c=code(),f=applyFixed(c),st='<style>\n'+inlineAssets(f.css)+'\n</style>';let h=c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">')
- .replace(/<meta name="ad.size"[^>]*>/i,()=>'<meta name="ad.size" content="width='+((P&&P.W)||360)+',height='+((P&&P.H)||640)+'">');
+ .replace(/<meta name="ad.size"[^>]*>/i,()=>adSizeMeta());
  if(!P.responsive)h+='\n<style id="bs-fixed">#banner{position:relative;width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;overflow:hidden}</style>';
  h=h.replace(/<link[^>]*href=["']style\.css["'][^>]*>/i,()=>st);if(!/<style/i.test(h))h=h.replace(/<\/head>/i,()=>st+'</head>');
  h=inlineAssets(h);return h}
@@ -1368,8 +1389,8 @@ $('#props').addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.
  const id=el.id;
  if(el.dataset&&el.dataset.auto!==undefined){const k=el.dataset.k,e=cur();if(e&&k)el.value=+e[k]?(el.dataset.pos!==undefined?pos2u(e[k],el.dataset.u,el.dataset.ax):vw2u(e[k],el.dataset.u,el.dataset.ax)):'auto'}
  if(el.dataset&&(el.dataset.k=='W'||el.dataset.k=='H')){const dk=el.dataset.k;P[dk]=Math.min(4000,Math.max(50,Math.round(+el.value)||(dk=='W'?360:640)));sz();return}
- if(id=='pt2i'){P.t2i=el.checked?1:0;save();updBannerSize(true);renderProps();toast(P.t2i?'Text to '+(P.t2iMode=='svg'?'SVG':'PNG')+': on. The ZIP has no font files; every text line becomes an image':'Text to image: off');return}
- if(id=='pt2m'){P.t2iMode=el.value=='svg'?'svg':'png';save();updBannerSize(true);renderProps();if(P.t2i&&P.t2iMode=='svg')toast('SVG needs outline fonts (TTF/OTF/WOFF). Lines that use a .woff2 or a system font fall back to PNG');return}
+ if(id=='pt2i'){P.t2i=el.checked?1:0;save();updBannerSize(true);renderProps();toast(P.t2i?(P.t2iMode=='svg'?'Text to SVG: on. Text lines become outline SVG images; font files are not needed in the ZIP.':'Text to PNG: on. Text lines become PNG images; font files are not needed in the ZIP.'):'Text to image: off');return}
+ if(id=='pt2m'){P.t2iMode=el.value=='svg'?'svg':'png';save();updBannerSize(true);renderProps();if(P.t2i&&P.t2iMode=='svg')toast('SVG uses the Danske .otf files from src/; system fonts still fall back to PNG');return}
  if(id=='pt2is'){P.t2iScale=+el.value||3;save();updBannerSize(true);return}
  if(id=='presp'){P.responsive=el.checked?1:0;if(!P.responsive&&zoomV=='resp'){zoomV='fit';fit();syncOV()}updZ();save();toast(P.responsive?'Responsive: bật — kích thước co giãn theo khung':'Responsive: tắt — xuất kích thước cố định '+P.W+'×'+P.H);return}
  if(id=='preset'){const q=PRE[+el.value];if(q){P.W=q[0];P.H=q[1];sz()}}else if(id=='W'){P.W=Math.max(50,+el.value||360);sz()}else if(id=='H'){P.H=Math.max(50,+el.value||640);sz()}else if(id=='zoom'){zoomV=el.value;fit();syncOV()}});
@@ -4274,7 +4295,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   pop.querySelectorAll('[data-for]').forEach(x=>{if(x.classList.contains('set')||x.tagName=='LABEL')x.hidden=!x.dataset.for.split(' ').includes(f)});
   $('expTrow').hidden=$('expTl').checked||!(f=='jpg'||f=='png');
   $('expFps').value=f=='gif'?12:30;
-  const g=$('expZg');if(g)g.textContent=(typeof P!=='undefined'&&P.pub==='google'&&!((P.W==320&&P.H==480)||(P.W==480&&P.H==320)))?'Google Ads: the validator only accepts 320×480 / 480×320 as a fixed size, so this banner is declared with an ad.orientation meta instead.':'';
+  const g=$('expZg');if(g)g.textContent='The ZIP declares a validator-safe ad.size (320×480 / 480×320).';
   const d=$('expDur');if(d)d.textContent=loopSecs()+'s';
   msg('');if(f=='jpg'||f=='png')predictSoon()}
  $('bExp').onclick=()=>{$('expT').value=+nowT().toFixed(2);pop.classList.add('on');setFmt(fmt)};
@@ -4355,7 +4376,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   if($('expZc').checked){const kb=Math.max(10,+$('expZk').value||150);msg('Compressing images…');const r=await fitZip(kb,o);kept=r.assets;note=r.note}
   const b=await buildZip(0,{...o,assets:kept});if(!b)return;{const src=kept||keepAssets(),fl=Object.keys(src).filter(k=>src[k]&&src[k].data&&/\.(woff2?|ttf|otf)$/i.test(fn(src[k]))).map(k=>fn(src[k])),declared=/@font-face/.test(applyFixed(code()).css);
    if(!P.t2i&&!fl.length&&declared)note+=(note?' · ':'')+'MISSING FONT FILES: no font was copied into src/ (add src/danske-fonts.js, host the page, or select your project folder)';
-   saveBlob(b,P.name+'.zip');msg('Done · ZIP '+humanSize(b.size)+(P.t2i?' · no fonts: '+(b.nImg||0)+' text image'+((b.nImg||0)==1?'':'s')+(b.t2iStats?' ('+b.t2iStats.svg+' SVG'+(b.t2iStats.png?', '+b.t2iStats.png+' PNG':'')+')':'')+((P.t2iMode=='svg'&&b.t2iStats&&b.t2iStats.png)?' · PNG was used where the font is .woff2 or a system font: SVG needs TTF/OTF/WOFF':''):(fl.length?' · fonts: '+fl.join(', '):''))+(note?' · '+note:''),/MISSING/.test(note))}}
+   saveBlob(b,P.name+'.zip');msg('Done · ZIP '+humanSize(b.size)+(P.t2i?' · no fonts: '+(b.nImg||0)+' text image'+((b.nImg||0)==1?'':'s')+(b.t2iStats?' ('+b.t2iStats.svg+' SVG'+(b.t2iStats.png?', '+b.t2iStats.png+' PNG':'')+')':'')+((P.t2iMode=='svg'&&b.t2iStats&&b.t2iStats.png)?' · PNG was used for system fonts or when src/*.otf could not be read':''):(fl.length?' · fonts: '+fl.join(', '):''))+(note?' · '+note:''),/MISSING/.test(note))}}
 
  /* ---------- GIF ---------- */
  const fpsOf=()=>Math.max(1,Math.min(60,+$('expFps').value||12));
