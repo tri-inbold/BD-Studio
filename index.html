@@ -865,7 +865,7 @@ function boxSec(e){const cta=e.type=='cta',pu=padUnit(),ps=pu=='em'?.05:1,pf=(k,
   '<label class="f"><span>Radius</span><input data-k="radius" data-t="num" type="number" step="1" value="'+(e.radius||0)+'">'+unSel('radius',{u:PUN,unit:cta?radiusUnit():(e.ru||'px'),ku:'ru'})+'</label>',
   cta?'':fld('vt','Vertical trim','sel',{o:[['','None'],['cap','Cap height ↔ baseline'],['ex','x-height ↔ baseline']],v:e.vt||'',w:1}))}
 function elCSS(e,i){const s='.e_'+e.id,z='z-index:'+(i+1)+';',xs=e.xs?e.xs.replace(/;?$/,';'):'',an=anims(e),og=org(e);
- if(e.type=='progress'){const ps=e.ps||'primary',st='\n'+s+' .face.a{border:solid var(--baw,0px) var(--cb)}\n'+s+' .face.b{border:solid var(--bbw,0px) var(--ca)}';
+ if(e.type=='progress'){const ps=e.ps||'primary',st='\n'+s+' .face.a{border:1px solid color-mix(in srgb,var(--cb) var(--baw,0%),transparent)}\n'+s+' .face.b{border:1px solid color-mix(in srgb,var(--ca) var(--bbw,0%),transparent)}';
   return s+'{'+z+'left:calc(var(--1c) * '+R(e.x)+');--y:calc(var(--1c) * '+R(e.y)+');--ca:'+e.colorA+';--cb:'+e.colorB+';'+psVars(e.ps||'primary')+';--bar-cols:'+e.cols+';--running:'+(e.running?1:0)+';--run-at:'+R(e.runAt!=null?e.runAt:(e.delay||0)+(e.dur||6)/2)+'s;--delay:'+e.delay+'s;--dur:'+e.dur+'s;--intro:'+((e.intro??1)?1:0)+';--intro-duration:1.8;--outro:'+(e.outro?1:0)+';--outro-duration:'+e.outroD+'s;width:calc(var(--1c) * '+e.cols+');'+og+stf(e)+'filter:'+(e.filter||'none')+';mix-blend-mode:'+(e.blendMode||'normal')+';'+an+xs+'}'+st}
  const c=s+'{'+z+'left:'+R(e.x)+'%;top:'+R(e.y)+'%;width:'+(e.type=='cta'&&!e.w?'max-content':R(e.w)+'%')+';'+og+stf(e)+'filter:'+(e.filter||'none')+';mix-blend-mode:'+(e.blendMode||'normal')+';'+an;
  if(e.type=='text'){const wf=style2wf(e.style||'Regular'),ff=e.family?"font-family:'"+e.family+"',Arial,sans-serif;":'',fs='font-weight:'+wf.w+';'+(wf.f?'font-style:'+wf.f+';':''),tr=e.tr?'letter-spacing:'+R(e.tr)+'em;':'';
@@ -895,7 +895,7 @@ function kDecl(e,k,z){if(k=='ps')return psVars(z.v);if(k=='f')return'filter:'+z.
 function kfCSS(e){let o='';const T=P.total;KEYS.forEach(k=>{const a=(e.k&&e.k[k])||[];if(!a.length||!kSupp(e,k))return;
  const aa=a.slice().sort((x,y)=>x.t-y.t),frames=aa.map(z=>Math.min(100,R(z.t/T*100))+'%{'+kDecl(e,k,z)+';animation-timing-function:'+(z.ease||E0)+'}');if(aa.length&&aa[aa.length-1].t<T-.001)frames.push('100%{'+kDecl(e,k,aa[aa.length-1])+'}');
  o+='@keyframes '+KN[k]+'_'+e.id+'{'+frames.join('')+'}';
- if(k=='ps')o+='@property --baw{syntax:"<length>";inherits:true;initial-value:0px}@property --bbw{syntax:"<length>";inherits:true;initial-value:0px}';
+ if(k=='ps')o+='@property --baw{syntax:"<percentage>";inherits:true;initial-value:0%}@property --bbw{syntax:"<percentage>";inherits:true;initial-value:0%}';
  if(k=='g'){o+='@property --g_'+e.id+'_a{syntax:"<angle>";inherits:true;initial-value:'+e.g.ang+'deg}';e.g.stops.forEach((st,i)=>{o+='@property --g_'+e.id+'_c'+i+'{syntax:"<color>";inherits:true;initial-value:'+hex2(st.c,st.a)+'}'})}});return o}
 function pkf(d){return[{t:d,x:0,y:R(30*((P&&P.H)||640)/((P&&P.W)||360)),ease:E0},{t:R(d+1.8),x:0,y:0,ease:E0}]}
 function sqh(){return R(30*((P&&P.W)||360)/((P&&P.H)||640))}
@@ -1079,10 +1079,10 @@ function moveOrigin(ev,e,b){const frc=$('#frame').getBoundingClientRect(),n=fr.c
 
 /* ---------- layers ---------- */
 function renderLayers(){}
-function select(id,add){const se=id&&byId(id);if(se&&se.locked)return;const old=sel;
+function select(id,add){const se=id&&byId(id);if(se&&se.locked)return;const old=sel,clock=t,wasPlaying=playing;if(!wasPlaying){try{fr.contentDocument.getAnimations().forEach(a=>a.pause())}catch(_){}}
  if(add&&id){if(selSet.has(id)){selSet.delete(id);if(keyId==id)keyId=null;sel=selSet.size?[...selSet][selSet.size-1]:null}else{selSet.add(id);sel=id}}
  else{selSet=new Set(id?[id]:[]);keyId=null;sel=id}
- if(sel!=old){selKf=null;selKfs=[]}renderProps();renderTL();syncOV();seek();renderCss()}
+ if(sel!=old){selKf=null;selKfs=[]}renderProps();renderTL();syncOV();t=clock;if(!wasPlaying)pause();seek();requestAnimationFrame(()=>{t=clock;if(!wasPlaying)pause();seek()});renderCss()}
 function doAct(a){const i=P.els.findIndex(e=>e.id==sel);
  if(a.startsWith('add-')){const ty=a.slice(4);const e=mk(ty);P.els.push(e);sel=e.id;renderAll(true);if(ty=='image'){upT='img';const up=$('#up');if(up){up.accept='image/*,video/mp4,video/webm,video/quicktime,.gif';up.click()}}return}
  else if(i<0)return;
@@ -1490,7 +1490,7 @@ const BLENDS=['normal','multiply','screen','overlay','darken','lighten','color-d
 const filterParts=v=>{const m=String(v||'none').match(/^([\w-]+)\((.*)\)$/);return m?{type:m[1]+'()',value:m[2]}:{type:'none',value:''}};
 const makeFilter=(type,value)=>type=='none'?'none':type.slice(0,-2)+'('+String(value||'').trim()+')';
 const PSOPT=[['primary','Primary'],['positive','Positive'],['negative','Negative']];
-const psVars=v=>'--baw:'+(v=='negative'?'1px':'0px')+';--bbw:'+(v=='positive'?'1px':'0px');
+const psVars=v=>'--baw:'+(v=='negative'?'100%':'0%')+';--bbw:'+(v=='positive'?'100%':'0%');
 const E0='cubic-bezier(0.7,0,0.2,1)';
 const EZ={ease:'cubic-bezier(0.25,0.1,0.25,1)','ease-in':'cubic-bezier(0.42,0,1,1)','ease-out':'cubic-bezier(0,0,0.58,1)','ease-in-out':'cubic-bezier(0.42,0,0.58,1)',linear:'linear'};
 const EPRE=[['DB Standard','cubic-bezier(0.7,0,0.2,1)'],['DB Dynamic','cubic-bezier(0.5,0,0,1)'],['DB Fade','cubic-bezier(0,0,0,1)'],['Linear','linear'],['Hold','step-end']];
@@ -1604,7 +1604,7 @@ addEventListener('keydown',ev=>{const typing=/INPUT|TEXTAREA|SELECT/.test(ev.tar
  if(md&&!typing&&mode=='design'&&(k=='v'||k=='V')){ev.preventDefault();if(kfClip&&(selKfs.length||selKf))pasteKfs();else pasteLayers();return}
  if(k=='F9'&&selKf&&!typing){ev.preventDefault();applyEase(ev.ctrlKey||ev.metaKey?'out':ev.shiftKey?'in':'both');return}
  if(mode!='design'||typing||md)return;
- const kl=k.toLowerCase(),PKm={t:'o',s:'s',p:'p',r:'r',x:'x',y:'y',w:'w',h:'h',c:'c',b:'b',g:'g'};
+ const kl=k.toLowerCase(),PKm={t:'o',s:'s',p:'p',r:'r',x:'x',y:'y',w:'w',h:'h',c:'c',b:'bm',f:'f',g:'g'};
  if(kl=='u'&&!ev.shiftKey){ev.preventDefault();const now=Date.now(),dbl=now-lastU<450;lastU=dbl?0:now;
   const ids=[...selSet].filter(id=>byId(id)),glob=!ids.length;
   const cm=()=>{if(glob)return uFullAll?'all':uAll?'kf':'none';const ms=new Set(ids.map(uModeOf));return ms.size==1?[...ms][0]:'mixed'};
@@ -1614,8 +1614,9 @@ addEventListener('keydown',ev=>{const typing=/INPUT|TEXTAREA|SELECT/.test(ev.tar
   apply(m);const who=glob?'all layers':ids.length>1?ids.length+' layers':'this layer';
   toast(m=='all'?'Showing ALL properties of '+who+' (U U again to hide)':m=='kf'?'Showing keyframed properties of '+who+' (U to hide, U U for all)':'Properties hidden for '+who);
   renderTL();renderProps();syncGL();return}
- if(selSet.size&&(PKm[kl]||kl=='a')){ev.preventDefault();
+ if(selSet.size&&(PKm[kl]||kl=='a'||kl=='d')){ev.preventDefault();
   if(kl=='a'){const o=document.querySelector('#props .og');if(o)o.scrollIntoView({block:'center'});toast('Origin is in the Position section')}
+  else if(kl=='d'){const els=[...selSet].map(byId).filter(x=>x&&kSupp(x,'w')&&kSupp(x,'h'));if(!els.length)return toast('No selected layer supports dimensions');const all=els.every(x=>{const st=kfShow[x.id];return st&&st.has('w')&&st.has('h')});els.forEach(x=>{const st=kfShow[x.id]=kfShow[x.id]||new Set();if(all){st.delete('w');st.delete('h')}else{st.add('w');st.add('h')}});toast(all?'Dimension tracks hidden':'Dimension tracks shown (W, H)')}
   else{const key=kl=='y'&&byId(sel)&&byId(sel).type=='progress'?'ps':PKm[kl],els=[...selSet].map(byId).filter(x=>x&&kSupp(x,key));if(!els.length)return toast('No selected layer has a '+KL[key]+' property to keyframe');
    if(ev.shiftKey){const all=els.every(x=>(kfShow[x.id]||new Set()).has(key));els.forEach(x=>{const st=kfShow[x.id]=kfShow[x.id]||new Set();all?st.delete(key):st.add(key)})}
    else{const only=els.every(x=>{const st=kfShow[x.id];return st&&st.size==1&&st.has(key)});els.forEach(x=>{kfShow[x.id]=only?new Set():new Set([key])})}}
@@ -2141,7 +2142,7 @@ makeEd($('#cssT'),'css');makeEd($('#tH'),'html');makeEd($('#tC'),'css');
 
 /* ---------- selection model (multi select, key object) ---------- */
 function normSel(){selSet=new Set([...selSet].filter(id=>byId(id)));if(sel&&!byId(sel))sel=null;if(sel&&!selSet.has(sel)){selSet=new Set([sel]);keyId=null}else if(!sel&&selSet.size){sel=[...selSet][selSet.size-1]}if(keyId&&!selSet.has(keyId))keyId=null}
-function clearSel(){if(!sel&&!selSet.size)return;selSet=new Set();keyId=null;select(null)}
+function clearSel(){if(!sel&&!selSet.size)return;select(null)}
 function alignMulti(k){const els=[...selSet].map(byId).filter(Boolean),d=fr.contentDocument;if(!d)return;
  const rs=new Map();els.forEach(e=>{const n=d.querySelector('.e_'+e.id);if(n)rs.set(e,n.getBoundingClientRect())});const key=keyId&&byId(keyId),vals=[...rs.values()],kr=key&&rs.get(key);
  const b=kr?{l:kr.left,r:kr.right,t:kr.top,b:kr.bottom}:{l:Math.min(...vals.map(r=>r.left)),r:Math.max(...vals.map(r=>r.right)),t:Math.min(...vals.map(r=>r.top)),b:Math.max(...vals.map(r=>r.bottom))};
@@ -2285,7 +2286,7 @@ function renderProps(){normSel();const e=cur(),p=$('#props');
  else if(e.type=='shape')h+=fillSec(e)+G('Shape',fld('radius','Border radius','len',{s:.5}),fld('sw','Stroke width','len',{s:.1}),fld('sc','Stroke color','color'))+maskSec(e)+'<section><p class="mu">Giữ Alt rồi thả shape lên một layer để biến shape thành mask của layer đó (thả ra vùng trống để bỏ mask).</p></section>'+animSec(e);
  else if(e.type=='cta')h+=ctaSec(e)+animSec(e);
  else h+=progSec(e);
- h+=effectSec(e)+kfSec(e);p.innerHTML=h;if(e.type=='text'){syncRtePreview();syncRteUI()}}
+ if(e.type!='progress'&&e.type!='cta')h+=effectSec(e);h+=kfSec(e);p.innerHTML=h;if(e.type=='text'){syncRtePreview();syncRteUI()}}
 function ctaRule(e){const s='.e_'+e.id,D=+P.dist||24,os=R(e.delay+e.dur-e.outroD),dl=e.delay,iD=e.introD,oD=e.outroD,kf=[],ca=[],ta=[],EZ='var(--easing)';
  const px=v=>R(v)+'px',IN='ctaIn_'+e.id,OUT='ctaOut_'+e.id,TIN='ctaTxtIn_'+e.id,TOUT='ctaTxtOut_'+e.id,fade=d=>d=='dissolve'||d=='faded';
  if(e.intro){const d=e.dir;
@@ -2312,7 +2313,7 @@ $('#cp').addEventListener('click',ev=>{if(ev.target.closest('[data-add]')){$('#c
 const spanSize=(root,node,k)=>{let n=node;while(n&&n!==root){if(n.nodeType==1&&n.style&&n.style.fontSize){const f=n.style.fontSize;if(/vw$/.test(f))return parseFloat(f);if(k&&/px$/.test(f))return R(parseFloat(f)/k)}n=n.parentNode}return null};
 
 /* ---------- multi keyframe selection, copy / paste, context menu ---------- */
-let kfClip=null;const KB={o:'T',s:'S',p:'P',r:'R',c:'C',b:'B',g:'G',f:'F',bm:'M'};
+let kfClip=null;const KB={o:'T',s:'S',p:'P',r:'R',c:'C',b:'',g:'G',f:'F',bm:'B'};
 function kfObjs(){const L=selKfs.length?selKfs:(selKf?[selKf]:[]),out=[];L.forEach(it=>{const e=byId(it.id),a=e&&e.k&&e.k[it.key],z=a&&a.find(q=>Math.abs(q.t-it.t)<.03);if(z)out.push({e,key:it.key,z,it})});return out}
 const kfSelHas=(id,key,tm)=>selKfs.some(q=>q.id==id&&q.key==key&&Math.abs(q.t-tm)<.03);
 function applyEase(kind){const L=kfObjs();if(!L.length)return;L.forEach(({e,key,z})=>{const a=e.k[key].slice().sort((x,y)=>x.t-y.t),Pv=a[a.indexOf(z)-1],set=(q,fn)=>{const c=(bz4(q.ease)||[0,0,1,1]).slice();fn(c);q.ease=bzS(c)};
