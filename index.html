@@ -975,7 +975,7 @@ const inlineAssets=s=>{
   return s;
 };
 function toPrev(c){if(!P.responsive){c={html:c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">').replace(/<meta name="ad.size"[^>]*>/i,()=>'<meta name="ad.size" content="width='+((P&&P.W)||360)+',height='+((P&&P.H)||640)+'">'),css:fixedCSS(c.css)+'\n#banner{position:relative;width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;overflow:hidden}'}}
-let h=c.html.replace(/<script[^>]*exitapi\.js[^>]*><\/script>\s*/i,'').replace(/ loading="lazy"/g,'').replace(/<link[^>]*href=["']style\.css["'][^>]*>/i,()=>'<style id="bs-css">\n'+c.css+'\n</style>');h=inlineAssets(h);const hc=hiddenCSS();if(hc)h=h.replace(/<\/head>/i,hc+'</head>');return h.replace(/<head[^>]*>/i,m=>m+'<script>window.BS_EDIT=1<\/script>')}
+let h=c.html.replace(/<script[^>]*exitapi\.js[^>]*><\/script>\s*/i,'').replace(/ loading="lazy"/g,'').replace(/<link[^>]*href=["']style\.css["'][^>]*>/i,()=>'<style id="bs-css">\n'+c.css+'\n</style>');h=inlineAssets(h);const hc=hiddenCSS();if(hc)h=h.replace(/<\/head>/i,hc+'</head>');return h.replace(/<head[^>]*>/i,m=>m+'<script>window.BS_EDIT=1<\/script><style id="bs-freeze">*,*::before,*::after{animation-play-state:paused!important}</style>')}
 const hiddenCSS=()=>{const hid=P.els.filter(e=>e.hidden).map(e=>'.e_'+e.id).join(',');return hid?'<style id="bs-ui-hide">'+hid+'{display:none!important}</style>':''};
 let lastBody=null;
 function clearInline(d){try{d.querySelectorAll('.el,.mk').forEach(n=>{['left','top','width','height','translate','clip-path'].forEach(p=>n.style.removeProperty(p));if(!n.hasAttribute('data-align'))n.style.removeProperty('--y')})}catch(_){}}
