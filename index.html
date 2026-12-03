@@ -1236,7 +1236,8 @@ function applyFixed(c){
  const on=P.responsive!==0;
  let html=c.html.replace(/<meta name="viewport"[^>]*>/i,()=>'<meta name="viewport" content="width=device-width, initial-scale=1">')
                  .replace(/<meta name="ad.size"[^>]*>/i,()=>'<meta name="ad.size" content="width='+((P&&P.W)||360)+',height='+((P&&P.H)||640)+'">');
- const css=on?c.css:fixedCSS(c.css)+'\nhtml,body{width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;margin:0;overflow:hidden}\n#banner{position:relative;width:'+((P&&P.W)||360)+'px;height:'+((P&&P.H)||640)+'px;overflow:hidden}';
+ const W=(P&&P.W)||360,H=(P&&P.H)||640;
+ const css=on?c.css:fixedCSS(c.css)+'\nhtml,body{width:'+W+'px;height:'+H+'px;margin:0;overflow:hidden}\nhtml{background:#fff}\nbody{background-color:var(--db-dark)}\n#banner{position:relative;width:'+W+'px;height:'+H+'px;overflow:hidden}';
  return{html,css}
 }
 function humanSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':R(n)+' B'}
