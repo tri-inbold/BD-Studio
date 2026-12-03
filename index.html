@@ -4369,6 +4369,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 
  /* rasterise the banner iframe at a given second */
  let lastShot=null;
+ const c2rgb=s=>String(s==null?'':s).replace(/color\(\s*srgb\s+([-\d.e]+)\s+([-\d.e]+)\s+([-\d.e]+)(?:\s*\/\s*([-\d.e]+)(%?))?\s*\)/gi,(m,r,g,b,a,p)=>{const k=v=>Math.round(Math.max(0,Math.min(1,+v))*255),al=a==null?1:Math.max(0,Math.min(1,p?a/100:+a));return'rgba('+k(r)+','+k(g)+','+k(b)+','+R(al)+')'});
  async function shot(time,scale,transparent){const doc=fr.contentDocument;if(!doc)throw Error('Preview chưa sẵn sàng');
   try{doc.getAnimations().forEach(a=>{a.pause();a.currentTime=Math.max(0,time)*1000})}catch(_){}
   let st=null;if(transparent){st=doc.createElement('style');st.textContent='html,body,#banner{background:transparent!important}';doc.head.appendChild(st)}
@@ -4376,18 +4377,18 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   const win=doc.defaultView,snap=new Map(),tagged=[],root=doc.getElementById('banner')||doc.body,rr=root.getBoundingClientRect(),bars=[];
   [...doc.querySelectorAll('*')].forEach((el,i)=>{let an;try{an=el.getAnimations()}catch(_){return}if(!an.length)return;const props=new Set();
    an.forEach(a=>{try{a.effect.getKeyframes().forEach(kf=>Object.keys(kf).forEach(k=>{if(!['offset','easing','composite','computedOffset','cssFloat'].includes(k))props.add(k)}))}catch(_){}});
-   if(!props.size)return;const cs=win.getComputedStyle(el),o={};props.forEach(p=>{const kb=p.startsWith('--')?p:p.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());o[kb]=cs.getPropertyValue(kb)});el.setAttribute('data-bsi',i);tagged.push(el);snap.set(String(i),o)});
-  /* html2canvas cannot draw the 3D cube of the progress bar, so its visible faces are drawn flat (this also gives the white face) */
+   if(!props.size)return;const cs=win.getComputedStyle(el),o={};props.forEach(p=>{const kb=p.startsWith('--')?p:p.replace(/[A-Z]/g,m=>'-'+m.toLowerCase());o[kb]=c2rgb(cs.getPropertyValue(kb))});el.setAttribute('data-bsi',i);tagged.push(el);snap.set(String(i),o)});
+  /* html2cavas cannot draw the 3D cube of the progress bar, so its visible faces are drawn flat (this also gives the white face) */
   doc.querySelectorAll('.progressBar').forEach((bar,bi)=>{const rect=bar.querySelector('.rectangle');if(!rect)return;let m;try{m=new win.DOMMatrix(win.getComputedStyle(rect).transform)}catch(_){return}
    const th=Math.atan2(-m.m13,m.m11),bcs=win.getComputedStyle(bar),faces=[];
    [...rect.querySelectorAll(':scope > .face')].forEach((f,i)=>{if(Math.cos(th+i*Math.PI/2)<=0.0001)return;const r=f.getBoundingClientRect(),fc=win.getComputedStyle(f);if(r.width<.2)return;
-    faces.push({l:R(r.left-rr.left),t:R(r.top-rr.top),w:R(r.width),h:R(r.height),bg:fc.backgroundColor,bd:(parseFloat(fc.borderTopWidth)?fc.borderTopWidth+' solid '+fc.borderTopColor:'0 none')})});
+    faces.push({l:R(r.left-rr.left),t:R(r.top-rr.top),w:R(r.width),h:R(r.height),bg:c2rgb(fc.backgroundColor),bd:(parseFloat(fc.borderTopWidth)?fc.borderTopWidth+' solid '+c2rgb(fc.borderTopColor):'0 none')})});
    bar.setAttribute('data-bsb',bi);tagged.push(bar);bars.push({bi,faces,op:parseFloat(bcs.opacity),z:bcs.zIndex})});
   const sig=JSON.stringify([[...snap.entries()],bars,!!transparent,scale||1]);
   try{if(lastShot&&lastShot.sig===sig)return lastShot.cv;
    const cv=await html2canvas(root,{backgroundColor:transparent?null:(P.bg||'#000'),width:P.W,height:P.H,scale:scale||1,useCORS:true,logging:false,imageTimeout:20000,windowWidth:P.W,windowHeight:P.H,foreignObjectRendering:false,removeContainer:true,
     onclone:async cd=>{cd.querySelectorAll('[data-bsi]').forEach(el=>{const o=snap.get(el.getAttribute('data-bsi'));if(!o)return;el.style.setProperty('animation','none','important');for(const k in o)el.style.setProperty(k,o[k],'important')});
-     cd.querySelectorAll('[data-bsb]').forEach(bar=>{const b=bars.find(x=>String(x.bi)===bar.getAttribute('data-bsb'));if(!b)return;bar.querySelectorAll('.face').forEach(f=>f.style.setProperty('display','none','important'));const rt=cd.getElementById('banner')||cd.body;
+     cd.querySelectorAll('[data-bsb]').forEach(bar=>{const b=bars.find(x=>String(x.bi)===bar.getAttribute('data-bsb'));if(!b)return;bar.querySelectorAll('.face').forEach(f=>{f.style.setProperty('display','none','important');f.style.setProperty('border','0 none','important')});const rt=cd.getElementById('banner')||cd.body;
       b.faces.forEach(f=>{const d=cd.createElement('div');d.style.cssText='position:absolute;left:'+f.l+'px;top:'+f.t+'px;width:'+f.w+'px;height:'+f.h+'px;background:'+f.bg+';box-sizing:border-box;border:'+f.bd+';opacity:'+b.op+';z-index:'+(b.z=='auto'?4:b.z)+';pointer-events:none';rt.appendChild(d)})});
      try{await Promise.all([...cd.fonts].map(f=>f.load().catch(()=>{})));await cd.fonts.ready}catch(_){}}});
    lastShot={sig,cv};return cv}
