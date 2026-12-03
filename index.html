@@ -4384,15 +4384,23 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
    [...rect.querySelectorAll(':scope > .face')].forEach((f,i)=>{if(Math.cos(th+i*Math.PI/2)<=0.0001)return;const r=f.getBoundingClientRect(),fc=win.getComputedStyle(f);if(r.width<.2)return;
     faces.push({l:R(r.left-rr.left),t:R(r.top-rr.top),w:R(r.width),h:R(r.height),bg:c2rgb(fc.backgroundColor),bd:(parseFloat(fc.borderTopWidth)?fc.borderTopWidth+' solid '+c2rgb(fc.borderTopColor):'0 none')})});
    bar.setAttribute('data-bsb',bi);tagged.push(bar);bars.push({bi,faces,op:parseFloat(bcs.opacity),z:bcs.zIndex})});
+  const fits=[];
+  doc.querySelectorAll('img').forEach(im=>{const cs=win.getComputedStyle(im),fit=cs.objectFit;if(fit!=='cover'&&fit!=='contain'&&fit!=='none'&&fit!=='scale-down')return;
+   const nw=im.naturalWidth,nh=im.naturalHeight,bw=im.offsetWidth,bh=im.offsetHeight;if(!nw||!nh||!bw||!bh||!im.parentElement)return;
+   const ps=String(cs.objectPosition||'50% 50%').split(' '),pv=(v,box,d)=>String(v).endsWith('%')?(box-d)*parseFloat(v)/100:(parseFloat(v)||0);
+   const s=fit=='cover'?Math.max(bw/nw,bh/nh):fit=='contain'?Math.min(bw/nw,bh/nh):fit=='scale-down'?Math.min(1,bw/nw,bh/nh):1,dw=nw*s,dh=nh*s;
+   im.setAttribute('data-bsf',fits.length);tagged.push(im);
+   fits.push({l:pv(ps[0]||'50%',bw,dw),t:pv(ps[1]||ps[0]||'50%',bh,dh),w:dw,h:dh,bh})});
   const sig=JSON.stringify([[...snap.entries()],bars,!!transparent,scale||1]);
   try{if(lastShot&&lastShot.sig===sig)return lastShot.cv;
    const cv=await html2canvas(root,{backgroundColor:transparent?null:(P.bg||'#000'),width:P.W,height:P.H,scale:scale||1,useCORS:true,logging:false,imageTimeout:20000,windowWidth:P.W,windowHeight:P.H,foreignObjectRendering:false,removeContainer:true,
-    onclone:async cd=>{cd.querySelectorAll('[data-bsi]').forEach(el=>{const o=snap.get(el.getAttribute('data-bsi'));if(!o)return;el.style.setProperty('animation','none','important');for(const k in o)el.style.setProperty(k,o[k],'important')});
+    onclone:async cd=>{cd.querySelectorAll('[data-bsf]').forEach(im=>{const f=fits[+im.getAttribute('data-bsf')];if(!f)return;const p=im.parentElement;p.style.setProperty('overflow','hidden','important');p.style.setProperty('height',f.bh+'px','important');
+      [['position','absolute'],['left',R(f.l)+'px'],['top',R(f.t)+'px'],['width',R(f.w)+'px'],['height',R(f.h)+'px'],['max-width','none'],['object-fit','fill']].forEach(([k,v])=>im.style.setProperty(k,v,'important'))});cd.querySelectorAll('[data-bsi]').forEach(el=>{const o=snap.get(el.getAttribute('data-bsi'));if(!o)return;el.style.setProperty('animation','none','important');for(const k in o)el.style.setProperty(k,o[k],'important')});
      cd.querySelectorAll('[data-bsb]').forEach(bar=>{const b=bars.find(x=>String(x.bi)===bar.getAttribute('data-bsb'));if(!b)return;bar.querySelectorAll('.face').forEach(f=>{f.style.setProperty('display','none','important');f.style.setProperty('border','0 none','important')});const rt=cd.getElementById('banner')||cd.body;
       b.faces.forEach(f=>{const d=cd.createElement('div');d.style.cssText='position:absolute;left:'+f.l+'px;top:'+f.t+'px;width:'+f.w+'px;height:'+f.h+'px;background:'+f.bg+';box-sizing:border-box;border:'+f.bd+';opacity:'+b.op+';z-index:'+(b.z=='auto'?4:b.z)+';pointer-events:none';rt.appendChild(d)})});
      try{await Promise.all([...cd.fonts].map(f=>f.load().catch(()=>{})));await cd.fonts.ready}catch(_){}}});
    lastShot={sig,cv};return cv}
-  finally{if(st)st.remove();tagged.forEach(el=>{el.removeAttribute('data-bsi');el.removeAttribute('data-bsb')})}}
+  finally{if(st)st.remove();tagged.forEach(el=>{el.removeAttribute('data-bsi');el.removeAttribute('data-bsb');el.removeAttribute('data-bsf')})}}
  /* the canvas html2canvas draws on belongs to this page, so the banner's web fonts must be registered here too */
  let capKey='';async function capFonts(doc){const css=((doc.getElementById('bs-css')||{}).textContent||'').match(/@font-face\s*\{[^}]*\}/g)||[],key=css.join('').length+':'+css.length;
   if(key!==capKey){let st=document.getElementById('bscapfonts');if(!st){st=document.createElement('style');st.id='bscapfonts';document.head.appendChild(st)}st.textContent=css.join('\n');capKey=key}
