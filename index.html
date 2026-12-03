@@ -2391,7 +2391,7 @@ function patchJs(js){js=String(js||'');
  if(!/faded\s*:\s*\(/.test(js))js=js.replace(/(dissolve\s*:\s*\(\)\s*=>\s*\[[^\]]*\],)/,m=>m+'\n\tfaded: () => ["0px", "0px"],');
  if(!/===\s*"faded"/.test(js))js=js.replace(/direction === "dissolve"/g,'(direction === "dissolve" || direction === "faded")').replace(/dirOut === "dissolve"/g,'(dirOut === "dissolve" || dirOut === "faded")');
  return js}
-function loadP(){try{const raw=localStorage.getItem('bs3');if(raw){const p=JSON.parse(raw);if(p&&Array.isArray(p.els))return migrate(p)}}catch(e){}bootFresh=true;return blank()}
+function loadP(){bootFresh=true;try{localStorage.removeItem('bs3')}catch(_){}const p=blank();p.click='';return p}
 function renderAll(r){renderPins();renderProps();renderTL();fit();if(r)refresh()}
 function init(){$('#lpi').value=P.loop||'0';updLoopTot();renderAll(true)}
 addEventListener('resize',()=>{fit();renderTL()});
