@@ -4452,9 +4452,10 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
 
  /* ---------- GIF ---------- */
  const fpsOf=()=>Math.max(1,Math.min(60,+$('expFps').value||12));
+ const lt=tm=>{const T=P.total;return T>0?Math.max(0,tm-Math.floor((tm+1e-6)/T)*T):tm};
  async function exportGif(){const f=fpsOf(),n=Math.max(1,Math.ceil(loopSecs()*f)),step=Math.round(1000/f),colors=Math.max(2,Math.min(256,+$('expGc').value||256)),L=Math.max(2,Math.round(Math.cbrt(colors)));
   const gif=new GIF({workers:Math.max(2,Math.min(4,navigator.hardwareConcurrency||2)),quality:10,width:P.W,height:P.H,repeat:$('expLoop').checked?0:-1,workerScript:workerURL,background:P.bg||'#000'});
-  for(let i=0;i<n;i++){let cv=await shot(i/f,1,false);if(colors<256){const c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);quant(c2,L);cv=c2}gif.addFrame(cv.getContext('2d'),{copy:true,delay:step});if(i%3===0)msg('GIF · frame '+(i+1)+'/'+n);await wait(0)}
+  for(let i=0;i<n;i++){let cv=await shot(lt(i/f),1,false);if(colors<256){const c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;c2.getContext('2d').drawImage(cv,0,0);quant(c2,L);cv=c2}gif.addFrame(cv.getContext('2d'),{copy:true,delay:step});if(i%3===0)msg('GIF · frame '+(i+1)+'/'+n);await wait(0)}
   restore();msg('Encoding GIF…');
   const b=await new Promise((res,rej)=>{gif.on('finished',res);gif.on('abort',()=>rej(Error('aborted')));gif.render()});
   saveBlob(b,P.name+'.gif');msg('Done · GIF '+humanSize(b.size)+' · '+n+' frames · '+(colors<256?colors+' colors':'full palette'))}
@@ -4470,7 +4471,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   let err=null;const enc=new VideoEncoder({output:(c,m)=>muxer.addVideoChunk(c,m),error:e=>{err=e}});
   enc.configure({...cfg,...(isAvc?{avc:{format:'avc'}}:{})});
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
-  for(let i=0;i<n;i++){if(err)throw err;const im=await shot(i/f,1,false);x.fillStyle=P.bg||'#000';x.fillRect(0,0,W,H);x.drawImage(im,0,0,P.W,P.H);
+  for(let i=0;i<n;i++){if(err)throw err;const im=await shot(lt(i/f),1,false);x.fillStyle=P.bg||'#000';x.fillRect(0,0,W,H);x.drawImage(im,0,0,P.W,P.H);
    const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/f),duration:Math.round(1e6/f)});enc.encode(vf,{keyFrame:i%Math.max(1,Math.round(f))==0});vf.close();
    if(i%3===0)msg('MP4 · frame '+(i+1)+'/'+n);while(enc.encodeQueueSize>6)await wait(4)}
   restore();msg('Finishing MP4…');await enc.flush();enc.close();muxer.finalize();
@@ -4480,7 +4481,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
   const cv=document.createElement('canvas');cv.width=P.W;cv.height=P.H;const x=cv.getContext('2d'),stream=cv.captureStream(0),track=stream.getVideoTracks()[0];
   const mime=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||'';
   const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:kbps*1000}:undefined),parts=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};const done=new Promise(r=>rec.onstop=r);rec.start();
-  const t0=performance.now();for(let i=0;i<n;i++){const im=await shot(i/f,1,false);x.fillStyle=P.bg||'#000';x.fillRect(0,0,P.W,P.H);x.drawImage(im,0,0);track.requestFrame&&track.requestFrame();if(i%3===0)msg('Video · frame '+(i+1)+'/'+n);const due=t0+(i+1)*1000/f-performance.now();if(due>0)await wait(due)}
+  const t0=performance.now();for(let i=0;i<n;i++){const im=await shot(lt(i/f),1,false);x.fillStyle=P.bg||'#000';x.fillRect(0,0,P.W,P.H);x.drawImage(im,0,0);track.requestFrame&&track.requestFrame();if(i%3===0)msg('Video · frame '+(i+1)+'/'+n);const due=t0+(i+1)*1000/f-performance.now();if(due>0)await wait(due)}
   restore();rec.stop();await done;const ext=/mp4/.test(mime)?'mp4':'webm';saveBlob(new Blob(parts,{type:mime||'video/webm'}),P.name+'.'+ext);msg('Done · '+ext.toUpperCase()+(ext=='webm'?' (this browser cannot write MP4)':''))}
 
  $('expGo').onclick=async()=>{if(busy)return;lastShot=null;busy=true;$('expGo').disabled=true;$('expClose').disabled=true;const endBg=bgTimers();try{pause()}catch(_){}
