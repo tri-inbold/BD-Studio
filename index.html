@@ -90,6 +90,22 @@ button:disabled{opacity:.35;pointer-events:none}
 #fr{width:100%;height:100%;border:0;display:block;pointer-events:none}
 #ov{position:absolute;inset:0}
 #frame.respv #ov,#frame.respv #gl,#frame.respv #pins{display:none}
+#stw{flex:1;min-width:0;display:flex;position:relative;padding:0;background:var(--tris-surface-1)}
+#stw.ron{padding:20px 0 0 20px}.rul,#rulC{display:none}#stw.ron .rul,#stw.ron #rulC{display:block}#gcol.hg .gg,#gcol.hg .gt{display:none}
+#app.code #stw{padding:0}#app.code .rul,#app.code #rulC,#app.code #gcol{display:none}
+.rul{position:absolute;background:var(--tris-surface-1);color:var(--mu);z-index:3;cursor:crosshair;user-select:none;touch-action:none}
+#rulX{left:20px;top:0;right:0;height:20px;width:calc(100% - 20px);border-bottom:1px solid var(--ln)}
+#rulY{left:0;top:20px;bottom:0;width:20px;height:calc(100% - 20px);border-right:1px solid var(--ln)}
+#rulC{position:absolute;left:0;top:0;width:20px;height:20px;background:var(--tris-surface-1);border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);z-index:4}
+#gcol{position:absolute;inset:0;pointer-events:none;z-index:4}
+#gcol .gc{position:absolute;inset:0}
+#gcol .gg{position:absolute;pointer-events:all;background:#ff3d8b}
+#gcol .gg.x{top:0;bottom:0;width:1px;margin-left:-.5px;cursor:col-resize}
+#gcol .gg.y{left:0;right:0;height:1px;margin-top:-.5px;cursor:row-resize}
+#gcol .gg::after{content:"";position:absolute}
+#gcol .gg.x::after{left:-3px;right:-3px;top:0;bottom:0}
+#gcol .gg.y::after{top:-3px;bottom:-3px;left:0;right:0}
+#gcol .gt{position:absolute;pointer-events:none;background:#ff3d8b;color:#fff;font:10px/1 var(--tris-font-sans);padding:3px 5px;border-radius:3px;z-index:2;white-space:nowrap}
 .ob{position:absolute;cursor:move;outline:1px solid transparent}.ob:hover{outline-color:var(--ac)}.ob.on{outline:1.5px solid var(--ac)}.ob.mask{outline:1px dashed var(--tris-highlight)}
 .hr{display:none;position:absolute;right:-5px;top:50%;margin-top:-5px;width:10px;height:10px;background:#fff;border:1.5px solid var(--ac);cursor:ew-resize}.ob.on .hr{display:block}
 .ob .th{display:none;position:absolute;width:8px;height:8px;background:#fff;border:1.5px solid var(--ac);box-sizing:border-box;z-index:10;pointer-events:auto;transform-origin:center center}
@@ -383,7 +399,7 @@ button.mini:hover{background:var(--tris-surface-4)}
       <div class="tsep"></div>
       <div class="tg"><button data-add="text" title="Add text layer"><i data-ic="type"></i></button><button data-add="image" title="Add image / GIF / video layer"><i data-ic="image"></i></button><button data-add="cta" title="Add CTA layer"><i data-ic="rectangle-horizontal"></i></button><button data-add="progress" title="Add progress bar"><i data-ic="box"></i></button><button data-add="shape" title="Add shape layer"><i data-ic="square"></i></button></div>
     </div>
-    <div id="stage"><div id="frame"><div id="scale"><iframe id="fr"></iframe><div id="ov"></div><svg id="gl"><g id="gradientGuides"></g><g id="smartGuides"></g></svg></div><div id="pins"></div></div></div>
+        <div id="stw"><div id="stage"><div id="frame"><div id="scale"><iframe id="fr"></iframe><div id="ov"></div><svg id="gl"><g id="gradientGuides"></g><g id="smartGuides"></g></svg></div><div id="pins"></div><div id="gcol"><div class="gc"></div></div></div></div><canvas id="rulX" class="rul"></canvas><canvas id="rulY" class="rul"></canvas><div id="rulC"></div></div>
   </div>
   <section id="tl"><div id="rsT" class="rsz" title="Kéo để đổi chiều cao (bấm đúp để reset)"></div>
     <div id="tlh">
@@ -916,12 +932,15 @@ function fmtCSS(s){let o='',d=0,p=0,q='';const ind=()=>'  '.repeat(d);
 const initJS=()=>fmtJS(RT.replace('__CLICK__','').replace('__DIST__','24').replace('__GAP__','0.2').replace('__LOOPN__','0').replace('__LOOPX__','0').replace('__TOTAL__','6'));
 const CLK_A=['// ADNAMI CLICK TRACKING MACRO - DO NOT MODIFY //','const clickTagPrefix = "${CLICK_URL}",','clickURL = (window.adnmClick) ? window.adnmClick : "",','clickElement = document.getElementById("banner") || document.body;','','if (clickElement) {','  clickElement.addEventListener("click", function(e){','    const exitUrl = clickTagPrefix + clickURL;','    window.open(exitUrl, \'_blank\');','  })','}',''].join('\n'),
 CLK_G=['// GOOGLE ADS CLICKTAG - DO NOT MODIFY //','var clickTag = "";','const clickElement = document.getElementById("banner") || document.body;','','if (clickElement) {','  clickElement.addEventListener("click", function(){','    if (window.ExitApi && typeof ExitApi.exit === "function") {','      ExitApi.exit();','    } else if (window.clickTag) {','      window.open(window.clickTag, "_blank");','    }','  });','}',''].join('\n'),
-ADN_RE=/\/\/ ADNAMI CLICK TRACKING MACRO[^\n]*\n[\s\S]*?\n\}\n/,GG_RE=/\/\/ GOOGLE ADS CLICKTAG[^\n]*\n[\s\S]*?\n\}\n/;
+CLK_N=['// CLICK EXIT URL //','var clickURL = "";','const clickElement = document.getElementById("banner") || document.body;','','if (clickElement) {','  clickElement.addEventListener("click", function(){','    if (clickURL) window.open(clickURL, "_blank");','  });','}',''].join('\n'),
+NONE_RE=/\/\/ CLICK EXIT URL[^\n]*\n[\s\S]*?\n\}\n/,
+ADN_RE=/\/\/ ADNAMI CLICK TRACKING MACRO[^\n]*\n[\s\S]*?\n\}\n/,
+GG_RE=/\/\/ GOOGLE ADS CLICKTAG[^\n]*\n[\s\S]*?\n\}\n/;
 function sync(){const b=P.els.find(e=>e.type=='progress'),[n,x]=lp();
  P.js=P.js.replace(/const REVEAL_DISTANCE = [\d.]+;/,()=>'const REVEAL_DISTANCE = '+P.dist+';').replace(/const REVEAL_GAP = [\d.]+;/,()=>'const REVEAL_GAP = '+P.gap+';').replace(/const LOOP_N = [\d.]+, LOOP_X = [\d.]+, TOTAL = [\d.]+;/,()=>'const LOOP_N = '+n+', LOOP_X = '+x+', TOTAL = '+P.total+';').replace(/(\? window\.adnmClick : ")[^"]*"/,(m,a)=>a+P.click.replace(/"/g,'%22')+'"');
- {const gg=P.pub==='google',q=P.click.replace(/"/g,'%22');
-  if(gg&&GG_RE.test(P.js)&&!/ExitApi\.exit\(\)/.test(P.js))P.js=P.js.replace(GG_RE,()=>CLK_G);if(gg&&ADN_RE.test(P.js))P.js=P.js.replace(ADN_RE,()=>CLK_G);else if(!gg&&GG_RE.test(P.js))P.js=P.js.replace(GG_RE,()=>CLK_A);
-  P.js=P.js.replace(/(\? window\.adnmClick : ")[^"]*"/,(m,a)=>a+q+'"').replace(/(var clickTag = ")[^"]*"/,(m,a)=>a+q+'"')}
+   {const gg=P.pub==='google',nn=P.pub==='none',q=P.click.replace(/"/g,'%22'),tgt=nn?CLK_N:gg?CLK_G:CLK_A,own=nn?NONE_RE:gg?GG_RE:ADN_RE;
+   if(!own.test(P.js)||(gg&&!/ExitApi\.exit\(\)/.test(P.js))){const o=[ADN_RE,GG_RE,NONE_RE].find(re=>re.test(P.js));if(o)P.js=P.js.replace(o,()=>tgt)}
+   P.js=P.js.replace(/(\? window\.adnmClick : ")[^"]*"/,(m,a)=>a+q+'"').replace(/(var clickTag = ")[^"]*"/,(m,a)=>a+q+'"').replace(/(var clickURL = ")[^"]*"/,(m,a)=>a+q+'"')}
  if(P.els.some(e=>e.type=='progress')){
   if(!/readNum\(st,\s*"--intro"/.test(P.js)){
    P.js=P.js.replace(/function playProgressBars\(\)\s*\{[\s\S]*?\n\}\n\nconst DIR_VECTORS/,`function playProgressBars() {
@@ -1421,6 +1440,8 @@ $('#props').addEventListener('change',ev=>{const el=ev.target;if(el.dataset&&el.
  if(id=='pt2i'){P.t2i=el.checked?1:0;save();updBannerSize(true);renderProps();toast(P.t2i?'Text to '+(P.t2iMode=='svg'?'SVG':'PNG')+': on. The ZIP has no font files; every text line becomes an image':'Text to image: off');return}
  if(id=='pt2m'){P.t2iMode=el.value=='svg'?'svg':'png';save();updBannerSize(true);renderProps();if(P.t2i&&P.t2iMode=='svg')toast('SVG needs outline fonts (TTF/OTF/WOFF). Lines that use a .woff2 or a system font fall back to PNG');return}
  if(id=='pt2is'){P.t2iScale=+el.value||3;save();updBannerSize(true);return}
+ if(id=='pgc'){P.gcol=el.checked?1:0;save();gcRender();return}
+if(id=='pgn'){P.gcn=Math.max(1,Math.min(256,Math.round(+el.value)||64));el.value=P.gcn;save();gcRender();return}
  if(id=='presp'){P.responsive=el.checked?1:0;if(!P.responsive&&zoomV=='resp'){zoomV='fit';fit();syncOV()}updZ();save();toast(P.responsive?'Responsive: bật — kích thước co giãn theo khung':'Responsive: tắt — xuất kích thước cố định '+P.W+'×'+P.H);return}
  if(id=='preset'){const q=PRE[+el.value];if(q){P.W=q[0];P.H=q[1];sz()}}else if(id=='W'){P.W=Math.max(50,+el.value||360);sz()}else if(id=='H'){P.H=Math.max(50,+el.value||640);sz()}else if(id=='zoom'){zoomV=el.value;fit();syncOV()}});
 function sz(){fit();refresh();renderProps()}
@@ -1459,7 +1480,7 @@ function parseEl(e,sub,d){const x={...d};
 function readConsts(){const j=P.js,b=P.els.find(e=>e.type=='progress'),m=r=>{const x=j.match(r);return x&&x[1]};let v;
  if((v=m(/const REVEAL_DISTANCE = ([\d.]+)/))!=null)P.dist=+v;if((v=m(/const REVEAL_GAP = ([\d.]+)/))!=null)P.gap=+v;
  const L=j.match(/const LOOP_N = ([\d.]+), LOOP_X = ([\d.]+), TOTAL = ([\d.]+)/);if(L){P.loop=+L[2]>0?L[1]+'+'+L[2]:L[1];P.total=Math.max(1,+L[3])}
- if((v=m(/var clickTag = "([^"]*)"/))!=null){P.pub='google';P.click=v}else{P.pub='adnami';if((v=m(/\? window\.adnmClick : "([^"]*)"/))!=null)P.click=v}
+ if((v=m(/var clickTag = "([^"]*)"/))!=null){P.pub='google';P.click=v}else if((v=m(/var clickURL = "([^"]*)"/))!=null){P.pub='none';P.click=v}else{P.pub='adnami';if((v=m(/\? window\.adnmClick : "([^"]*)"/))!=null)P.click=v}
  const bg=P.cb.match(/--db-dark:\s*([^;}\s]+)/);if(bg)P.bg=bg[1];const f=P.cb.match(/@font-face\s*\{[^}]*font-family:\s*"([^"]*)"/);if(f)P.font=f[1]}
 function applyCode(h,c,frag){let rs=null,base=null;
  if(c!=null){let txt=c;if(!frag){const k=c.indexOf('/* elements */');if(k>=0){base=c.slice(0,k).trimEnd();txt=c.slice(k+14)}}rs=rules(txt);if(!rs)return false}
@@ -1601,6 +1622,8 @@ addEventListener('keydown',ev=>{const typing=/INPUT|TEXTAREA|SELECT/.test(ev.tar
   if(fk=='p'){ev.preventDefault();$('#bPrev').click();return}
   if(fk=='o'){ev.preventDefault();$('#bOpen').click();return}
   if(fk=='n'){ev.preventDefault();$('#bBlank').click();return}
+  if(fk=='r'&&mode=='design'){ev.preventDefault();toggleRulers();return}
+  if(fk=='h'&&mode=='design'){ev.preventDefault();toggleGuides();return}
  }
  if(md&&!typing&&/^[zy]$/i.test(k)){ev.preventDefault();(/y/i.test(k)||ev.shiftKey)?redo():undo();return}
  if(md&&!typing&&mode=='design'&&(k=='c'||k=='C')){ev.preventDefault();if(selKfs.length||selKf)copyKfs();else copyLayers();return}
@@ -2292,7 +2315,7 @@ const effectSec=e=>{const f=filterParts(e.k&&e.k.f&&e.k.f.length?kv(e,'f',t).v:(
 function renderProps(){normSel();const e=cur(),p=$('#props');
  if(selSet.size>1){const kn=keyId&&byId(keyId);const ts=[...selSet].filter(id=>byId(id).type=='text');
   p.innerHTML='<section><h4>'+selSet.size+' layers selected</h4>'+(kn?'<div class="g"><div class="f w"><span>Key object</span><b style="color:var(--tx)">'+esc(kn.name)+'</b></div></div>':'')+'</section>'+alignSec(true)+(ts.length?'<section class="text-section">'+textTypeGrid(cur())+'</section>':'');return}
- if(!sel){const pi=PRE.findIndex(q=>q[0]==P.W&&q[1]==P.H);p.innerHTML='<section><h4>Banner</h4><div class="g"><label class="f w"><span>File name</span><input id="pn" value="'+esc(P.name)+'"></label><div class="f c w" style="gap:14px;flex-wrap:wrap;height:auto;min-height:32px"><label style=\"display:flex;align-items:center;gap:6px\"><input id=\"presp\" type=\"checkbox\"'+(P.responsive?' checked':'')+'><span>Responsive</span></label><label style=\"display:flex;align-items:center;gap:6px\" title=\"For publishers that reject custom fonts: the ZIP gets no font files and every text line becomes an image (SVG outlines or PNG) that keeps the same animation\"><input id=\"pt2i\" type=\"checkbox\"'+(P.t2i?' checked':'')+'><span>Text to</span></label><select id="pt2m" title="Output format" style="width:62px"><option value="svg"'+(P.t2iMode=='svg'?' selected':'')+'>SVG</option><option value="png"'+(P.t2iMode!='svg'?' selected':'')+'>PNG</option></select>'+(P.t2i&&P.t2iMode!='svg'?'<select id="pt2is" title="PNG resolution" style="width:56px"><option value="2"'+((P.t2iScale||3)==2?' selected':'')+'>2×</option><option value="3"'+((P.t2iScale||3)==3?' selected':'')+'>3×</option><option value="4"'+((P.t2iScale||3)==4?' selected':'')+'>4×</option></select>':'')+'</div>'+fld('W','Width','px',{s:1})+fld('H','Height','px',{s:1})+fld('bg','Background','color',{w:1})+'</div></section>'+G('Time',fld('total','Duration','num',{s:.5,w:1,suf:'s'}),'<div class="f w"><span>Loop n+x</span><input data-k="loop" data-t="str" value="'+esc(P.loop)+'"><button type="button" class="mini" data-act="total" title="Tổng số giây">total</button><b class="u" id="propLoopTot">= '+R(loopSecs())+'s</b></div>')+G('Click-through',fld('pub','Publisher','sel',{o:[['adnami','Adnami'],['google','Google Ads']],w:1}),fld('click',P.pub==='google'?'clickTag':'CTA','str',{w:1}))+G('Danske Bank Transition',fld('dist','Slide distance (px)','num',{w:1}),fld('gap','Line stagger (s)','num',{s:.05,w:1}))+'<section><h4>Banner size</h4><div class="g"><div class="f w" data-act="sizelist" style="cursor:pointer" title="Click to list every file"><span>Compressed size</span><b id="pSize"></b><b class="u" id="szArrow">'+(sizeOpen?'▾':'▸')+'</b></div><div id="sizeList" class="szl w"'+(sizeOpen?'':' hidden')+'></div></div></section>';updBannerSize(true);return}
+ if(!sel){const pi=PRE.findIndex(q=>q[0]==P.W&&q[1]==P.H);p.innerHTML='<section><h4>Banner</h4><div class="g"><label class="f w"><span>File name</span><input id="pn" value="'+esc(P.name)+'"></label><div style="grid-column:1/-1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:32px"><label class="f c"><span>Responsive</span><input id="presp" type="checkbox"'+(P.responsive?' checked':'')+'></label><label class="f c" title="For publishers that reject custom fonts: the ZIP gets no font files and every text line becomes an image (SVG outlines or PNG) that keeps the same animation"><span>Text to</span><input id="pt2i" type="checkbox"'+(P.t2i?' checked':'')+'></label></label><select id="pt2m" title="Output format" style="width:62px"><option value="svg"'+(P.t2iMode=='svg'?' selected':'')+'>SVG</option><option value="png"'+(P.t2iMode!='svg'?' selected':'')+'>PNG</option></select>'+(P.t2i&&P.t2iMode!='svg'?'<select id="pt2is" title="PNG resolution" style="width:56px"><option value="2"'+((P.t2iScale||3)==2?' selected':'')+'>2×</option><option value="3"'+((P.t2iScale||3)==3?' selected':'')+'>3×</option><option value="4"'+((P.t2iScale||3)==4?' selected':'')+'>4×</option></select>':'')+'</div>'+fld('W','Width','px',{s:1})+fld('H','Height','px',{s:1})+fld('bg','Background','color',{w:1})+'<div style="grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:28px"><label class="f c"><span>Guide column</span><input id="pgc" type="checkbox"'+(P.gcol?' checked':'')+'></label><input id="pgn" type="number" min="1" max="256" step="1" value="'+(P.gcn||64)+'" title="Number of columns" style="width:64px"></div></div></section>'+G('Time',fld('total','Duration','num',{s:.5,w:1,suf:'s'}),'<div class="f w"><span>Loop n+x</span><input data-k="loop" data-t="str" value="'+esc(P.loop)+'"><button type="button" class="mini" data-act="total" title="Tổng số giây">total</button><b class="u" id="propLoopTot">= '+R(loopSecs())+'s</b></div>')+G('Click-through',fld('pub','Publisher','sel',{o:[['none','None'],['adnami','Adnami'],['google','Google Ads']],w:1}),fld('click',P.pub==='google'?'clickTag':P.pub==='none'?'Exit URL':'CTA','str',{w:1}))+G('Danske Bank Transition',fld('dist','Slide distance (px)','num',{w:1}),fld('gap','Line stagger (s)','num',{s:.05,w:1}))+'<section><h4>Banner size</h4><div class="g"><div class="f w" data-act="sizelist" style="cursor:pointer" title="Click to list every file"><span>Compressed size</span><b id="pSize"></b><b class="u" id="szArrow">'+(sizeOpen?'▾':'▸')+'</b></div><div id="sizeList" class="szl w"'+(sizeOpen?'':' hidden')+'></div></div></section>';updBannerSize(true);return}
  let h=(e.type=='progress'?G('Align top to',fld('alignTo','Align top to','sel',{o:[['','None']].concat(P.els.filter(x=>x.type=='text').map(x=>['.e_'+x.id,x.name]))})):'')+posSec(e)+alignSec(false);
  if(e.type=='text')h+=textSec(e)+animSec(e);
  else if(e.type=='image')h+=imgSec(e)+animSec(e);
@@ -2395,7 +2418,50 @@ function patchJs(js){js=String(js||'');
  if(!/===\s*"faded"/.test(js))js=js.replace(/direction === "dissolve"/g,'(direction === "dissolve" || direction === "faded")').replace(/dirOut === "dissolve"/g,'(dirOut === "dissolve" || dirOut === "faded")');
  return js}
 function loadP(){bootFresh=true;try{localStorage.removeItem('bs3')}catch(_){}const p=blank();p.click='';return p}
-function renderAll(r){renderPins();renderProps();renderTL();fit();if(r)refresh()}
+function renderAll(r){renderPins();renderProps();renderTL();fit();gcRender();if(r)refresh()}
+/* ---------- rulers · guides · column guide ---------- */
+const GC_COL='rgba(255,61,139,.35)';
+function gcRender(){const g=$('#gcol');if(!g||!P)return;$('#stw').classList.toggle('ron',!!P.rl);g.classList.toggle('hg',!!P.hg);const c=g.querySelector('.gc'),n=Math.max(1,Math.min(256,P.gcn||64));
+  c.style.display=P.gcol?'block':'none';
+  c.style.background=P.gcol?'repeating-linear-gradient(to right,'+GC_COL+' 0,'+GC_COL+' 1px,transparent 1px,transparent calc(100%/'+n+'))':'none';
+  c.style.boxShadow=P.gcol?'inset -1px 0 0 '+GC_COL:'none';
+  g.querySelectorAll('.gg,.gt').forEach(x=>x.remove());
+  (P.guides||[]).forEach((q,i)=>{const d=document.createElement('div');d.className='gg '+q.a;d.dataset.i=i;d.style[q.a=='x'?'left':'top']=q.p+'%';g.appendChild(d)});
+  drawRulers()}
+function niceStep(m){for(const s of [1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000])if(s>=m)return s;return 10000}
+function drawRulers(){const fr=$('#frame'),X=$('#rulX'),Y=$('#rulY');if(!fr||!X||!Y||!P)return;
+  const fb=fr.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  [[X,0],[Y,1]].forEach(([cv,v])=>{const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
+    cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+    const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,r.width,r.height);
+    const cs=getComputedStyle(cv);c.strokeStyle=c.fillStyle=cs.color;c.font='9px '+(cs.fontFamily||'sans-serif');c.lineWidth=1;
+    const tot=v?P.H:P.W,sc=(v?fb.height:fb.width)/tot||1,o=v?fb.top-r.top:fb.left-r.left,len=v?r.height:r.width,
+      major=niceStep(60/sc),minor=major>=10&&major%5==0?major/5:major/2,
+      a=Math.max(0,Math.floor(-o/sc/minor)*minor),b=Math.min(tot,Math.ceil((len-o)/sc/minor)*minor);
+    c.beginPath();
+    for(let u=a;u<=b+1e-6;u+=minor){const p=Math.round(o+u*sc)+.5,mj=Math.abs(u/major-Math.round(u/major))<1e-6;
+      if(v){c.moveTo(r.width,p);c.lineTo(r.width-(mj?9:4),p)}else{c.moveTo(p,r.height);c.lineTo(p,r.height-(mj?9:4))}
+      if(mj){const t=String(Math.round(u));if(v){c.save();c.translate(9,p-3);c.rotate(-Math.PI/2);c.fillText(t,0,0);c.restore()}else c.fillText(t,p+3,9)}}
+    c.stroke()})}
+function toggleRulers(){P.rl=P.rl?0:1;save();gcRender();fit();syncOV();toast(P.rl?'Rulers shown (Ctrl+R)':'Rulers hidden (Ctrl+R)')}
+function toggleGuides(){P.hg=P.hg?0:1;save();gcRender();toast(P.hg?'Guides hidden (Ctrl+H)':'Guides shown (Ctrl+H)')}
+function gcDrag(ev,ax,idx){ev.preventDefault();const fr=$('#frame'),g=$('#gcol');P.guides=P.guides||[];if(P.hg){P.hg=0;gcRender()}
+  let q;if(idx>=0)q=P.guides[idx];else{q={a:ax,p:-1};P.guides.push(q);idx=P.guides.length-1}
+  const tip=document.createElement('div');tip.className='gt';g.appendChild(tip);
+  const mv=e=>{const r=fr.getBoundingClientRect();q.p=ax=='x'?(e.clientX-r.left)/r.width*100:(e.clientY-r.top)/r.height*100;
+    let el=g.querySelector('.gg[data-i="'+idx+'"]');if(!el){el=document.createElement('div');el.className='gg '+ax;el.dataset.i=idx;g.appendChild(el)}
+    el.style[ax=='x'?'left':'top']=q.p+'%';el.style.opacity=(q.p<0||q.p>100)?.35:1;
+    tip.textContent=Math.round(q.p/100*(ax=='x'?P.W:P.H))+' px';
+    if(ax=='x'){tip.style.left='calc('+q.p+'% + 6px)';tip.style.top='6px'}else{tip.style.top='calc('+q.p+'% + 6px)';tip.style.left='6px'}};
+  mv(ev);
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);tip.remove();
+    if(q.p<0||q.p>100)P.guides.splice(idx,1);else q.p=Math.round(q.p*1000)/1000;save();gcRender()};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up)}
+$('#rulX').addEventListener('pointerdown',e=>gcDrag(e,'y',-1));
+$('#rulY').addEventListener('pointerdown',e=>gcDrag(e,'x',-1));
+$('#gcol').addEventListener('pointerdown',e=>{const d=e.target.closest('.gg');if(d)gcDrag(e,d.classList.contains('x')?'x':'y',+d.dataset.i)});
+$('#gcol').addEventListener('dblclick',e=>{const d=e.target.closest('.gg');if(d){P.guides.splice(+d.dataset.i,1);save();gcRender()}});
+new ResizeObserver(drawRulers).observe($('#frame'));new ResizeObserver(drawRulers).observe($('#stage'));$('#stage').addEventListener('scroll',drawRulers);
 function init(){$('#lpi').value=P.loop||'0';updLoopTot();renderAll(true)}
 addEventListener('resize',()=>{fit();renderTL()});
 document.querySelectorAll('[data-ic]').forEach(i=>i.outerHTML=ic(i.dataset.ic));
